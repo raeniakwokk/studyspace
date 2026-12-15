@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<head>
+    <meta charset="UTF-8">
+    <title>a planetary clock</title> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+<img class="custom-cursor" src="./starcursor.svg" alt="" aria-hidden="true">
+<div class="universe">
+    <div class="stars"></div>
+    <div class="ring days">
+        <button class="orbit-planet" type="button" data-vibe="jazz" data-orbit="03" data-period="hours"
+            aria-label="open the jazz study planet"></button>
+    </div>
+    <div class="ring minutes">
+        <button class="orbit-planet" type="button" data-vibe="lofi" data-orbit="02" data-period="minutes"
+            aria-label="open the lo-fi study planet"></button>
+    </div>
+    <div class="ring seconds">
+        <button class="orbit-planet" type="button" data-vibe="ambient-sounds" data-orbit="01" data-period="seconds"
+            aria-label="open the ambient sounds study planet"></button>
+    </div>
+    <div class="planet" id="timeButton"></div>
+    <div class="time-display" id="timeDisplay">
+    <p id="timeText">click center star for time</p>
+</div>
+</div>
+<time class="mobile-current-time" id="mobileCurrentTime" aria-label="Current time">--:--:--</time>
+<div class="hover-instructions">
+    <span class="desktop-instruction">
+        <span>click center star for time</span>
+        <span>click planets to explore study music</span>
+    </span>
+    <span class="mobile-instruction">
+        <span>click center star for time</span>
+        <span>click planets to explore study music</span>
+    </span>
+</div>
+<div class="meteor-countdown" aria-live="off">
+<span class="meteor-countdown-label">next meteor shower in</span>
+<time id="meteor-countdown">--:--:--</time>
+</div>
+<div class="timer-tools">
+<div class="pomodoro-timer">
+    <div class="timer-heading">
+        <span>⟡ pomodoro focus timer</span>
+    </div>
+    <div class="timer-tabs" role="tablist" aria-label="Timer duration">
+        <button class="timer-tab active" id="focus-tab" type="button" role="tab"
+            aria-selected="true" aria-controls="timer-panel" data-minutes="25">25 min</button>
+        <button class="timer-tab" id="break-tab" type="button" role="tab"
+            aria-selected="false" aria-controls="timer-panel" data-minutes="5">5 min</button>
+    </div>
+    <div class="timer-panel" id="timer-panel" role="tabpanel" aria-labelledby="focus-tab">
+        <div class="timer-display" role="timer" aria-live="off">25:00</div>
+        <div class="timer-controls">
+            <button class="timer-start" type="button">start</button>
+            <button class="timer-reset" type="button">reset</button>
+        </div>
+    </div>
+</div>
+<section class="todo-list">
+    <div class="timer-heading">
+        <span>⟡ to do list</span>
+    </div>
+    <div class="todo-row">
+        <input type="text" id="input-box" placeholder="add a new task...">
+        <button onclick="addTask()">add</button>
+    </div>
+    <ul id="list-container">
+    </ul>
+</section>
+</div>
+<dialog class="planet-zoom" id="planetZoom" aria-labelledby="planetZoomTitle"
+    aria-describedby="planetZoomDescription">
+    <div class="planet-zoom-card">
+        <header class="planet-zoom-header">
+            <div>
+                <p class="planet-zoom-eyebrow">the sound of planets</p>
+                <p class="planet-zoom-coordinate" id="planetZoomCoordinate">planet 01 / 03 : seconds</p>
+            </div>
+            <button class="planet-zoom-close" type="button" aria-label="close planet details">×</button>
+        </header>
+        <div class="planet-zoom-content">
+            <div class="planet-zoom-visual" aria-hidden="true">
+                <span class="planet-zoom-crosshair"></span>
+                <span class="planet-zoom-sphere"></span>
+            </div>
+            <section class="planet-zoom-annotation">
+                <h2 id="planetZoomTitle">jazz</h2>
+                <p class="planet-zoom-description" id="planetZoomDescription"></p>
+                <div class="playlist-player">
+                    <div class="playlist-controls">
+                        <button class="playlist-skip" type="button" aria-label="Previous track (decorative)" disabled>‹‹</button>
+                        <a class="playlist-play" href="https://open.spotify.com/playlist/37i9dQZF1DX3SiCzCxMDOH?si=525c83a1a6af4b0c"
+                            target="_blank" rel="noopener noreferrer" data-playing="false"
+                            aria-label="Play jazz playlist on Spotify">play</a>
+                        <button class="playlist-skip" type="button" aria-label="Next track (decorative)" disabled>››</button>
+                    </div>
+                    <div class="playlist-progress" aria-hidden="true">
+                        <span></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</dialog>
+<script>
+const timeButton = document.querySelector("#timeButton");
+const timeDisplay = document.querySelector("#timeDisplay");
+const timeText = document.querySelector("#timeText");
+const mobileCurrentTime = document.querySelector("#mobileCurrentTime");
+
+let isTimePinned = false;
+let mobileCurrentTimeHideTimer = null;
+
+function updateClock() {
+    const now = new Date();
+
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    const seconds = String(now.getSeconds()).padStart(2, "0");
+    const currentTime = `${hours}:${minutes}:${seconds}`;
+
+    mobileCurrentTime.textContent = currentTime;
+    if (isTimePinned) {
+        timeText.textContent = currentTime;
+    }
+}
+
+function updateTimeVisibility() {
+    if (isTimePinned) {
+        updateClock();
+        timeDisplay.classList.add("active");
+    } else {
+        timeDisplay.classList.remove("active");
+        timeText.textContent = "click center star for time";
+    }
+    setMobileCurrentTimeVisible(isTimePinned);
+}
+
+function setMobileCurrentTimeVisible(visible) {
+    if (mobileCurrentTimeHideTimer !== null) {
+        clearTimeout(mobileCurrentTimeHideTimer);
+        mobileCurrentTimeHideTimer = null;
+    }
+
+    if (visible) {
+        mobileCurrentTime.classList.remove("closing");
+        mobileCurrentTime.classList.add("active");
+        return;
+    }
+    if (!mobileCurrentTime.classList.contains("active")) {
+        return;
+    }
+
+    mobileCurrentTime.classList.add("closing");
+    const fadeDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
+    mobileCurrentTimeHideTimer = setTimeout(() => {
+        mobileCurrentTime.classList.remove("active", "closing");
+        mobileCurrentTimeHideTimer = null;
+    }, fadeDuration);
+}
+
+updateClock();
+
+timeButton.addEventListener("click", () => {
+    isTimePinned = !isTimePinned;
+    updateTimeVisibility();
+});
+
+setInterval(updateClock, 1000);
+
+const studyPlanetData = {
+    jazz: {
+        title: "jazz",
+        description: "warm chords and improvisational rhythms add a little motion to long-form thinking.",
+        playlistUrl: "https://open.spotify.com/playlist/37i9dQZF1DX3SiCzCxMDOH?si=525c83a1a6af4b0c"
+    },
+    lofi: {
+        title: "lo-fi",
+        description: "soft loops and muted textures create a steady, low-distraction orbit.",
+        playlistUrl: "https://open.spotify.com/playlist/6zCID88oNjNv9zx6puDHKj?si=d7f7a1a9973d41c5"
+    },
+     "ambient-sounds": {
+        title: "ambient sounds",
+        description: "birdsong and gentle rustling create a calm soundscape for focused work.",
+        playlistUrl: "https://open.spotify.com/playlist/37i9dQZF1DX4PP3DA4J0N8?si=6301ef54c81041aa"
+    }
+};
+const planetZoom = document.querySelector("#planetZoom");
+const planetZoomClose = document.querySelector(".planet-zoom-close");
+const planetZoomTitle = document.querySelector("#planetZoomTitle");
+const planetZoomDescription = document.querySelector("#planetZoomDescription");
+const planetZoomCoordinate = document.querySelector("#planetZoomCoordinate");
+const playlistPlayButton = document.querySelector(".playlist-play");
+let lastPlanetTrigger = null;
+let planetZoomCloseTimer = null;
+
+function resetPlaylistButton() {
+    playlistPlayButton.dataset.playing = "false";
+    playlistPlayButton.textContent = "play";
+    playlistPlayButton.setAttribute(
+        "aria-label",
+        `Play ${planetZoomTitle.textContent} playlist on Spotify`
+    );
+}
+
+playlistPlayButton.addEventListener("click", (event) => {
+    if (playlistPlayButton.dataset.playing === "true") {
+        event.preventDefault();
+        resetPlaylistButton();
+        return;
+    }
+
+    playlistPlayButton.dataset.playing = "true";
+    playlistPlayButton.textContent = "pause";
+    playlistPlayButton.setAttribute(
+        "aria-label",
+        `Pause ${planetZoomTitle.textContent} playlist`
+    );
+});
+
+document.querySelectorAll(".orbit-planet").forEach((button) => {
+    button.addEventListener("click", () => {
+        const studyPlanet = studyPlanetData[button.dataset.vibe];
+        if (!studyPlanet) {
+            console.error("Could not find study details for planet.", button.dataset.vibe);
+            return;
+        }
+
+        if (planetZoom.open && lastPlanetTrigger === button) {
+            closePlanetZoom();
+            return;
+        }
+
+        if (planetZoomCloseTimer !== null) {
+            clearTimeout(planetZoomCloseTimer);
+            planetZoomCloseTimer = null;
+            planetZoom.classList.remove("closing");
+        }
+        lastPlanetTrigger = button;
+        planetZoom.dataset.vibe = button.dataset.vibe;
+        planetZoomTitle.textContent = studyPlanet.title;
+        planetZoomDescription.textContent = studyPlanet.description;
+        planetZoomCoordinate.textContent =
+            `planet ${button.dataset.orbit} / 03 : ${button.dataset.period}`;
+        playlistPlayButton.href = studyPlanet.playlistUrl;
+        resetPlaylistButton();
+        if (!planetZoom.open) {
+            planetZoom.show();
+        }
+        planetZoomClose.focus();
+    });
+});
+
+function closePlanetZoom() {
+    if (!planetZoom.open || planetZoom.classList.contains("closing")) {
+        return;
+    }
+
+    planetZoom.classList.add("closing");
+    const fadeDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+    planetZoomCloseTimer = setTimeout(() => {
+        planetZoomCloseTimer = null;
+        planetZoom.close();
+    }, fadeDuration);
+}
+
+planetZoomClose.addEventListener("click", closePlanetZoom);
+planetZoom.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        event.preventDefault();
+        closePlanetZoom();
+    }
+});
+planetZoom.addEventListener("close", () => {
+    planetZoom.classList.remove("closing");
+    resetPlaylistButton();
+    lastPlanetTrigger?.focus();
+});
+
+const inputBox = document.getElementById("input-box");
+const listContainer = document.getElementById("list-container");
+const taskStorageKey = "clock-revised.todo-tasks";
+
+function saveTasks() {
+    const tasks = Array.from(listContainer.querySelectorAll("li"), (li) => ({
+        text: li.querySelector(".todo-item span").textContent,
+        completed: li.querySelector(".todo-checkbox").checked
+    }));
+    localStorage.setItem(taskStorageKey, JSON.stringify(tasks));
+}
+
+function createTask(taskText, completed = false) {
+    const li = document.createElement("li");
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    const text = document.createElement("span");
+
+    label.className = "todo-item";
+    checkbox.className = "todo-checkbox";
+    checkbox.type = "checkbox";
+    checkbox.checked = completed;
+    checkbox.addEventListener("change", saveTasks);
+    text.textContent = taskText;
+
+    label.append(checkbox, text);
+    li.appendChild(label);
+
+    const deleteTask = document.createElement("span");
+    deleteTask.className = "todo-delete";
+    deleteTask.textContent = "\u00d7";
+    deleteTask.setAttribute("role", "button");
+    deleteTask.setAttribute("tabindex", "0");
+    deleteTask.setAttribute("aria-label", `Delete task: ${taskText}`);
+    const removeTask = () => {
+        li.remove();
+        saveTasks();
+    };
+    deleteTask.addEventListener("click", removeTask);
+    deleteTask.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            removeTask();
+        }
+    });
+
+    li.appendChild(deleteTask);
+    listContainer.appendChild(li);
+}
+
+function loadTasks() {
+    const savedTasks = localStorage.getItem(taskStorageKey);
+    if (savedTasks === null) return;
+
+    let tasks;
+    try {
+        tasks = JSON.parse(savedTasks);
+    } catch (error) {
+        console.error("Could not read the saved to-do list.", error);
+        return;
+    }
+
+    if (!Array.isArray(tasks)) {
+        console.error("Saved to-do list is not a task array.");
+        return;
+    }
+
+    tasks.forEach((task) => {
+        if (!task || typeof task.text !== "string" || typeof task.completed !== "boolean") {
+            console.error("Skipping an invalid saved task.", task);
+            return;
+        }
+        createTask(task.text, task.completed);
+    });
+}
+
+function addTask() {
+    const taskText = inputBox.value.trim();
+    if (!taskText) {
+        alert("write a task ⊹ ࣪ ˖");
+    } else {
+        createTask(taskText);
+        saveTasks();
+    }
+    inputBox.value = "";
+}
+
+loadTasks();
+
+const customCursor = document.querySelector(".custom-cursor");
+document.addEventListener("pointermove", (event) => {
+    customCursor.style.left = `${event.clientX}px`;
+    customCursor.style.top = `${event.clientY}px`;
+    customCursor.style.opacity = "1";
+});
+function updateTime() {
+
+    const now = new Date();
+
+    const seconds = now.getSeconds();
+    const milliseconds = now.getMilliseconds();
+    const minutes = now.getMinutes();
+    const hours = now.getHours();
+
+    const secondsRotation = (seconds + milliseconds / 1000) * 6;
+    const minutesRotation = (minutes * 60 + seconds) / 3600 * 360;
+    const daysRotation = (hours * 3600 + minutes * 60 + seconds) / 86400 * 360;
+
+    document.querySelector(".seconds").style.transform =
+        `rotate(${secondsRotation}deg)`;
+    document.querySelector(".minutes").style.transform =
+        `rotate(${minutesRotation}deg)`;
+    document.querySelector(".days").style.transform =
+        `rotate(${daysRotation}deg)`;
+}
+function animate() {
+    updateTime();
+    requestAnimationFrame(animate);
+}
+animate();
+
+const stars = document.querySelector(".stars");
+const starCount = 70;
+
+for (let i = 0; i < starCount; i++) {
+    const star = document.createElement("div");
+    star.classList.add("star");
+    star.style.left = Math.random() * 100 + "%";
+    star.style.top = Math.random() * 100 + "%";
+    const size = Math.random() * 1 + 1;
+    star.style.width = size + "px";
+    star.style.height = size + "px";
+    star.style.animationDelay = Math.random() * 3 + "s";
+    stars.appendChild(star);
+}
+const planet = document.querySelector(".planet");
+
+let stayTime = 0;
+let timer;
+
+function startTimer() {
+    timer = setInterval(() => {
+        stayTime++;
+        const glow = stayTime * 0.5 + 10;
+        planet.style.setProperty("--glow", glow + "px");
+    }, 1000);
+}
+function resetTimer() {
+    clearInterval(timer);
+    stayTime = 0;
+    planet.style.setProperty("--glow", "0px");
+}
+startTimer();
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        resetTimer();
+    } else {
+        startTimer();
+    }
+});
+
+function meteorShower() {
+    const meteorCount = 15;
+
+    for (let i = 0; i < meteorCount; i++) {
+        const meteor = document.createElement("div");
+        meteor.classList.add("meteor");
+        meteor.style.left = Math.random() * 100 + "%";
+        meteor.style.top = Math.random() * 50 + "%";
+        meteor.style.animationDelay = Math.random() * 10 + "s";
+        stars.appendChild(meteor);
+        setTimeout(() => {
+            meteor.remove();
+        }, 5000);
+    }
+}
+const meteorCountdown = document.getElementById("meteor-countdown");
+let nextMeteorShower = new Date();
+if (nextMeteorShower.getMinutes() === 0) {
+    nextMeteorShower.setMinutes(0, 0, 0);
+} else {
+    nextMeteorShower.setHours(nextMeteorShower.getHours() + 1, 0, 0, 0);
+}
+
+function updateMeteorCountdown() {
+    let remaining = nextMeteorShower.getTime() - Date.now();
+    if (remaining <= 0) {
+        if (new Date().getMinutes() === 0) {
+            meteorShower();
+        }
+        nextMeteorShower = new Date();
+        nextMeteorShower.setHours(nextMeteorShower.getHours() + 1, 0, 0, 0);
+        remaining = nextMeteorShower.getTime() - Date.now();
+    }
+
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    meteorCountdown.textContent =
+        `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+updateMeteorCountdown();
+setInterval(updateMeteorCountdown, 1000);
+
+const timerTabs = document.querySelectorAll(".timer-tab");
+const timerDisplay = document.querySelector(".timer-display");
+const timerPanel = document.querySelector(".timer-panel");
+const timerStartButton = document.querySelector(".timer-start");
+const timerResetButton = document.querySelector(".timer-reset");
+let timerDuration = 25 * 60;
+let timerRemaining = timerDuration;
+let timerInterval = null;
+let timerDeadline = null;
+
+function renderTimer() {
+    const minutes = Math.floor(timerRemaining / 60);
+    const seconds = timerRemaining % 60;
+    timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function stopCountdown() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerDeadline = null;
+    timerStartButton.textContent = "start";
+}
+
+function updateCountdown() {
+    timerRemaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    renderTimer();
+    if (timerRemaining === 0) {
+        stopCountdown();
+    }
+}
+
+timerTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+        stopCountdown();
+        document.querySelector(".timer-tabs").classList.toggle(
+            "break-selected",
+            tab.dataset.minutes === "5"
+        );
+        timerTabs.forEach((item) => {
+            const isSelected = item === tab;
+            item.classList.toggle("active", isSelected);
+            item.setAttribute("aria-selected", String(isSelected));
+        });
+        timerDuration = Number(tab.dataset.minutes) * 60;
+        timerRemaining = timerDuration;
+        timerPanel.setAttribute("aria-labelledby", tab.id);
+        renderTimer();
+    });
+});
+
+timerStartButton.addEventListener("click", () => {
+    if (timerInterval) {
+        timerRemaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+        stopCountdown();
+        renderTimer();
+        return;
+    }
+    if (timerRemaining === 0) {
+        timerRemaining = timerDuration;
+    }
+    timerDeadline = Date.now() + timerRemaining * 1000;
+    timerStartButton.textContent = "pause";
+    timerInterval = setInterval(updateCountdown, 250);
+});
+
+timerResetButton.addEventListener("click", () => {
+    stopCountdown();
+    timerRemaining = timerDuration;
+    renderTimer();
+});
+</script>
+</body>
