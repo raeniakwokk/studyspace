@@ -558,10 +558,10 @@ ul li{
     background: #fff;
 }
 .planet-zoom[data-vibe="lofi"] .planet-zoom-sphere{
-    width: min(75px, 100%);
+    width: min(85px, 100%);
 }
 .planet-zoom[data-vibe="jazz"] .planet-zoom-sphere{
-    width: min(85px, 100%);
+    width: min(75px, 100%);
 }
 .planet-zoom-annotation{
     align-self: center;
