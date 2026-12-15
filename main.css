@@ -7,7 +7,6 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    @import url('https://fonts.googleapis.com/css2?family=Datatype:wght@100..900&display=swap');
 }
 body{
     height: 100vh;
@@ -18,21 +17,27 @@ body{
 }
 .meteor-countdown{
     position: fixed;
-    top: 24px;
-    left: 50%;
+    top: 44px;
+    right: 24px;
     z-index: 10;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 14px;
+    align-items: stretch;
+    gap: 16px;
+    width: 275px;
+    padding: 0;
     color: #f5f5f7;
     background: rgba(35, 36, 42, 0.92);
     border-radius: 5px;
     font-family: "Datatype", monospace;
-    text-align: center;
-    transform: translateX(-50%);
     pointer-events: none;
+}
+.countdown-row{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    line-height: 12px;
 }
 .meteor-countdown-label,
 .hover-instructions{
@@ -73,18 +78,6 @@ body{
     font-size: 10px;
     font-variant-numeric: tabular-nums;
 }
-.mobile-current-time{
-    display: none;
-    padding: 10px 14px;
-    color: #f5f5f7;
-    background: rgba(35, 36, 42, 0.92);
-    border-radius: 5px;
-    font-family: "Datatype", monospace;
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    pointer-events: none;
-}
 .pomodoro-timer{
     width: 100%;
     flex: none;
@@ -115,7 +108,6 @@ body{
     background:#f5f5f7;
     border-radius: 3px;
     padding-left: 5px;
-    margin-bottom: 25;
 }
 input{
     flex: 1;
@@ -248,8 +240,14 @@ ul li{
     background: transparent;
 }
 .timer-display{
-    padding: 18px 0 14px;
+    display: block;
+    width: 100%;
+    padding: 24px 0 14px;
+    border: 0;
+    outline: none;
     color: #fff;
+    background: transparent;
+    font-family: inherit;
     font-size: 42px;
     font-variant-numeric: tabular-nums;
     font-weight: 300;
@@ -345,9 +343,9 @@ ul li{
         from 0deg,
         transparent 0deg,
         transparent 300deg,
-        rgba(255, 255, 255, 0.08) 310deg,
-        rgba(255, 255, 255, 0.22) 330deg,
-        rgba(255, 255, 255, 0.65) 360deg
+        rgba(var(--orbit-accent), 0.08) 310deg,
+        rgba(var(--orbit-accent), 0.22) 330deg,
+        rgba(var(--orbit-accent), 0.65) 360deg
     );
     -webkit-mask: radial-gradient(
         farthest-side,
@@ -362,6 +360,7 @@ ul li{
     pointer-events: none;
 }
 .seconds{
+    --orbit-accent: 156, 232, 237;
     width: 240px;
     height: 240px;
     border-color: #3a3c45;
@@ -413,11 +412,13 @@ ul li{
     height: 16px;
 }
 .minutes{
+    --orbit-accent: 179, 203, 255;
     width: 350px;
     height: 350px;
     border-color: #3a3c45;
 }
 .days{
+    --orbit-accent: 190, 179, 255;
     width: 460px;
     height: 460px;
     border-color: #3a3c45;
@@ -579,6 +580,12 @@ ul li{
     font-size: 10px;
     line-height: 1.7;
 }
+.planet-zoom-tags{
+    margin-top: 8px;
+    color: var(--planet-signal);
+    font-size: 10px;
+    line-height: 1.7;
+}
 .playlist-player{
     margin-top: 24px;
 }
@@ -624,7 +631,7 @@ ul li{
 }
 .playlist-progress span{
     display: block;
-    width: 32%;
+    width: 0%;
     height: 100%;
     background: var(--planet-signal);
 }
@@ -668,25 +675,10 @@ ul li{
         opacity: 0;
     }
 }
-.time-display{
-    position: fixed;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #f5f5f7;
-    font-family: "Datatype", monospace;
-    font-size: 10px;
-    opacity: 0;
-    transition: all 0.6s ease;
-    cursor: none;
-    white-space: nowrap;
-    z-index: 10;
-}
-.time-display.active{
-    opacity: 1;
-}
-
 @media (max-width: 700px){
+    .custom-cursor{
+        display: none;
+    }
     body{
         height: auto;
         min-height: 100vh;
@@ -696,38 +688,11 @@ ul li{
         gap: 44px;
         overflow-x: hidden;
     }
-    .time-display{
-        display: none;
-    }
     .universe{
         width: min(100%, 500px);
         height: auto;
         aspect-ratio: 1;
         flex: none;
-    }
-    .meteor-countdown{
-        order: -1;
-    }
-    .mobile-current-time{
-        display: none;
-        order: 2;
-        width: min(100%, 380px);
-    }
-    .mobile-current-time.active{
-        display: block;
-        animation: mobile-clock-fade-in 0.6s ease-in-out both;
-    }
-    .mobile-current-time.closing{
-        display: block;
-        animation: mobile-clock-fade-out 0.6s ease-in-out both;
-    }
-    @keyframes mobile-clock-fade-in{
-        from{ opacity: 0; }
-        to{ opacity: 1; }
-    }
-    @keyframes mobile-clock-fade-out{
-        from{ opacity: 1; }
-        to{ opacity: 0; }
     }
     .planet-zoom{
         position: static;
@@ -767,9 +732,10 @@ ul li{
     }
     .meteor-countdown{
         transform: none;
+        order: 5;
     }
     .timer-tools{
-        order: 5;
+        order: 6;
     }
     .desktop-instruction{
         display: none;
@@ -783,8 +749,6 @@ ul li{
 
 @media (prefers-reduced-motion: reduce){
     .planet-zoom[open] .planet-zoom-card,
-    .mobile-current-time.active,
-    .mobile-current-time.closing,
     .planet-zoom.closing .planet-zoom-card{
         animation: none;
     }

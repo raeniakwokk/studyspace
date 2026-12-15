@@ -19,27 +19,29 @@
     </div>
     <div class="ring seconds">
         <button class="orbit-planet" type="button" data-vibe="ambient-sounds" data-orbit="01" data-period="seconds"
-            aria-label="open the ambient sounds study planet"></button>
+            aria-label="open the natural soundscape study planet"></button>
     </div>
     <div class="planet" id="timeButton"></div>
-    <div class="time-display" id="timeDisplay">
-    <p id="timeText">click center star for time</p>
 </div>
-</div>
-<time class="mobile-current-time" id="mobileCurrentTime" aria-label="Current time">--:--:--</time>
 <div class="hover-instructions">
     <span class="desktop-instruction">
-        <span>click center star for time</span>
+        <span>click the star to decode time-based info</span>
         <span>click planets to explore study music</span>
     </span>
     <span class="mobile-instruction">
-        <span>click center star for time</span>
+        <span>click the star to decode time-based info</span>
         <span>click planets to explore study music</span>
     </span>
 </div>
 <div class="meteor-countdown" aria-live="off">
-<span class="meteor-countdown-label">next meteor shower in</span>
-<time id="meteor-countdown">--:--:--</time>
+    <div class="countdown-row">
+        <span class="meteor-countdown-label">next meteor shower in</span>
+        <time id="meteor-countdown">00:00:00</time>
+    </div>
+    <div class="countdown-row">
+        <span class="meteor-countdown-label">current time</span>
+        <time id="timeText" aria-label="Current time">00:00:00</time>
+    </div>
 </div>
 <div class="timer-tools">
 <div class="pomodoro-timer">
@@ -48,12 +50,14 @@
     </div>
     <div class="timer-tabs" role="tablist" aria-label="Timer duration">
         <button class="timer-tab active" id="focus-tab" type="button" role="tab"
-            aria-selected="true" aria-controls="timer-panel" data-minutes="25">25 min</button>
+            aria-selected="true" aria-controls="timer-panel" data-period="focus">focus</button>
         <button class="timer-tab" id="break-tab" type="button" role="tab"
-            aria-selected="false" aria-controls="timer-panel" data-minutes="5">5 min</button>
+            aria-selected="false" aria-controls="timer-panel" data-period="break">break</button>
     </div>
     <div class="timer-panel" id="timer-panel" role="tabpanel" aria-labelledby="focus-tab">
-        <div class="timer-display" role="timer" aria-live="off">25:00</div>
+        <input class="timer-display" type="text" inputmode="numeric" maxlength="5"
+            aria-label="Timer duration in minutes or minutes and seconds" aria-live="off"
+            autocomplete="off" value="25:00">
         <div class="timer-controls">
             <button class="timer-start" type="button">start</button>
             <button class="timer-reset" type="button">reset</button>
@@ -73,7 +77,7 @@
 </section>
 </div>
 <dialog class="planet-zoom" id="planetZoom" aria-labelledby="planetZoomTitle"
-    aria-describedby="planetZoomDescription">
+    aria-describedby="planetZoomDescription planetZoomTags">
     <div class="planet-zoom-card">
         <header class="planet-zoom-header">
             <div>
@@ -90,6 +94,7 @@
             <section class="planet-zoom-annotation">
                 <h2 id="planetZoomTitle">jazz</h2>
                 <p class="planet-zoom-description" id="planetZoomDescription"></p>
+                <p class="planet-zoom-tags" id="planetZoomTags"></p>
                 <div class="playlist-player">
                     <div class="playlist-controls">
                         <button class="playlist-skip" type="button" aria-label="Previous track (decorative)" disabled>‹‹</button>
@@ -108,12 +113,18 @@
 </dialog>
 <script>
 const timeButton = document.querySelector("#timeButton");
-const timeDisplay = document.querySelector("#timeDisplay");
 const timeText = document.querySelector("#timeText");
-const mobileCurrentTime = document.querySelector("#mobileCurrentTime");
 
 let isTimePinned = false;
-let mobileCurrentTimeHideTimer = null;
+
+function getScrambledTime() {
+    const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
+    const randomPart = () => Array.from(
+        { length: 2 },
+        () => characters[Math.floor(Math.random() * characters.length)]
+    ).join("");
+    return `${randomPart()}:${randomPart()}:${randomPart()}`;
+}
 
 function updateClock() {
     const now = new Date();
@@ -123,44 +134,12 @@ function updateClock() {
     const seconds = String(now.getSeconds()).padStart(2, "0");
     const currentTime = `${hours}:${minutes}:${seconds}`;
 
-    mobileCurrentTime.textContent = currentTime;
-    if (isTimePinned) {
-        timeText.textContent = currentTime;
-    }
+    timeText.textContent = isTimePinned ? currentTime : getScrambledTime();
 }
 
 function updateTimeVisibility() {
-    if (isTimePinned) {
-        updateClock();
-        timeDisplay.classList.add("active");
-    } else {
-        timeDisplay.classList.remove("active");
-        timeText.textContent = "click center star for time";
-    }
-    setMobileCurrentTimeVisible(isTimePinned);
-}
-
-function setMobileCurrentTimeVisible(visible) {
-    if (mobileCurrentTimeHideTimer !== null) {
-        clearTimeout(mobileCurrentTimeHideTimer);
-        mobileCurrentTimeHideTimer = null;
-    }
-
-    if (visible) {
-        mobileCurrentTime.classList.remove("closing");
-        mobileCurrentTime.classList.add("active");
-        return;
-    }
-    if (!mobileCurrentTime.classList.contains("active")) {
-        return;
-    }
-
-    mobileCurrentTime.classList.add("closing");
-    const fadeDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
-    mobileCurrentTimeHideTimer = setTimeout(() => {
-        mobileCurrentTime.classList.remove("active", "closing");
-        mobileCurrentTimeHideTimer = null;
-    }, fadeDuration);
+    updateClock();
+    updateMeteorCountdown();
 }
 
 updateClock();
@@ -175,17 +154,20 @@ setInterval(updateClock, 1000);
 const studyPlanetData = {
     jazz: {
         title: "jazz",
-        description: "warm chords and improvisational rhythms add a little motion to long-form thinking.",
+        description: "a musical form that was developed by african americans, influenced by both european harmonic structure and african rhythms",
+        descriptors: ["improvisation", "swing", "blues"],
         playlistUrl: "https://open.spotify.com/playlist/37i9dQZF1DX3SiCzCxMDOH?si=525c83a1a6af4b0c"
     },
     lofi: {
         title: "lo-fi",
-        description: "soft loops and muted textures create a steady, low-distraction orbit.",
+        description: "home-recorded music with a dreamy, introspective, and intimate sound",
+        descriptors: ["warm", "simple", "nostalgic"],
         playlistUrl: "https://open.spotify.com/playlist/6zCID88oNjNv9zx6puDHKj?si=d7f7a1a9973d41c5"
     },
      "ambient-sounds": {
-        title: "ambient sounds",
-        description: "birdsong and gentle rustling create a calm soundscape for focused work.",
+        title: "natural soundscape",
+        description: "intricate symphonies composed of various natural sounds that create a harmonious auditory experience",
+        descriptors: ["geophony", "calm"],
         playlistUrl: "https://open.spotify.com/playlist/37i9dQZF1DX4PP3DA4J0N8?si=6301ef54c81041aa"
     }
 };
@@ -193,8 +175,10 @@ const planetZoom = document.querySelector("#planetZoom");
 const planetZoomClose = document.querySelector(".planet-zoom-close");
 const planetZoomTitle = document.querySelector("#planetZoomTitle");
 const planetZoomDescription = document.querySelector("#planetZoomDescription");
+const planetZoomTags = document.querySelector("#planetZoomTags");
 const planetZoomCoordinate = document.querySelector("#planetZoomCoordinate");
 const playlistPlayButton = document.querySelector(".playlist-play");
+const playlistProgress = document.querySelector(".playlist-progress span");
 let lastPlanetTrigger = null;
 let planetZoomCloseTimer = null;
 
@@ -244,6 +228,7 @@ document.querySelectorAll(".orbit-planet").forEach((button) => {
         planetZoom.dataset.vibe = button.dataset.vibe;
         planetZoomTitle.textContent = studyPlanet.title;
         planetZoomDescription.textContent = studyPlanet.description;
+        planetZoomTags.textContent = `[${studyPlanet.descriptors.join(", ")}]`;
         planetZoomCoordinate.textContent =
             `planet ${button.dataset.orbit} / 03 : ${button.dataset.period}`;
         playlistPlayButton.href = studyPlanet.playlistUrl;
@@ -395,6 +380,19 @@ function updateTime() {
         `rotate(${minutesRotation}deg)`;
     document.querySelector(".days").style.transform =
         `rotate(${daysRotation}deg)`;
+
+    if (planetZoom.open) {
+        const orbitAngles = {
+            jazz: daysRotation,
+            lofi: minutesRotation,
+            "ambient-sounds": secondsRotation
+        };
+        const angle = orbitAngles[planetZoom.dataset.vibe];
+        if (Number.isFinite(angle)) {
+            const progress = ((angle % 360) + 360) % 360 / 360 * 100;
+            playlistProgress.style.width = `${progress}%`;
+        }
+    }
 }
 function animate() {
     updateTime();
@@ -481,8 +479,9 @@ function updateMeteorCountdown() {
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
-    meteorCountdown.textContent =
+    const countdown =
         `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    meteorCountdown.textContent = isTimePinned ? countdown : getScrambledTime();
 }
 
 updateMeteorCountdown();
@@ -493,7 +492,13 @@ const timerDisplay = document.querySelector(".timer-display");
 const timerPanel = document.querySelector(".timer-panel");
 const timerStartButton = document.querySelector(".timer-start");
 const timerResetButton = document.querySelector(".timer-reset");
-let timerDuration = 25 * 60;
+const durationErrorMessages = {
+    focus: "choose a time below 60 mins !! 𐔌՞. .՞𐦯",
+    break: "you can't break for that long... get back to work within 20 mins ૮𐔌“. . 𐦯ა"
+};
+let focusDuration = 25 * 60;
+let breakDuration = 5 * 60;
+let timerDuration = focusDuration;
 let timerRemaining = timerDuration;
 let timerInterval = null;
 let timerDeadline = null;
@@ -501,7 +506,16 @@ let timerDeadline = null;
 function renderTimer() {
     const minutes = Math.floor(timerRemaining / 60);
     const seconds = timerRemaining % 60;
-    timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    timerDisplay.value = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function parseTimerDuration(value) {
+    const match = value.trim().match(/^(\d{1,2})(?::([0-5]?\d))?$/);
+    if (!match) {
+        return null;
+    }
+
+    return Number(match[1]) * 60 + Number(match[2] || 0);
 }
 
 function stopCountdown() {
@@ -509,6 +523,7 @@ function stopCountdown() {
     timerInterval = null;
     timerDeadline = null;
     timerStartButton.textContent = "start";
+    timerDisplay.readOnly = false;
 }
 
 function updateCountdown() {
@@ -522,20 +537,47 @@ function updateCountdown() {
 timerTabs.forEach((tab) => {
     tab.addEventListener("click", () => {
         stopCountdown();
+        const isBreakSelected = tab.dataset.period === "break";
         document.querySelector(".timer-tabs").classList.toggle(
             "break-selected",
-            tab.dataset.minutes === "5"
+            isBreakSelected
         );
         timerTabs.forEach((item) => {
             const isSelected = item === tab;
             item.classList.toggle("active", isSelected);
             item.setAttribute("aria-selected", String(isSelected));
         });
-        timerDuration = Number(tab.dataset.minutes) * 60;
+        timerDuration = isBreakSelected ? breakDuration : focusDuration;
         timerRemaining = timerDuration;
         timerPanel.setAttribute("aria-labelledby", tab.id);
         renderTimer();
     });
+});
+
+timerDisplay.addEventListener("focus", () => {
+    timerDisplay.select();
+});
+
+timerDisplay.addEventListener("change", () => {
+    const activeTab = document.querySelector(".timer-tab.active");
+    const period = activeTab.dataset.period;
+    const duration = parseTimerDuration(timerDisplay.value);
+    const maxDuration = period === "focus" ? 60 * 60 : 20 * 60;
+    if (duration === null || duration < 60 || duration > maxDuration) {
+        alert(durationErrorMessages[period]);
+        renderTimer();
+        return;
+    }
+
+    stopCountdown();
+    timerDuration = duration;
+    timerRemaining = duration;
+    if (period === "focus") {
+        focusDuration = duration;
+    } else {
+        breakDuration = duration;
+    }
+    renderTimer();
 });
 
 timerStartButton.addEventListener("click", () => {
@@ -550,6 +592,7 @@ timerStartButton.addEventListener("click", () => {
     }
     timerDeadline = Date.now() + timerRemaining * 1000;
     timerStartButton.textContent = "pause";
+    timerDisplay.readOnly = true;
     timerInterval = setInterval(updateCountdown, 250);
 });
 
