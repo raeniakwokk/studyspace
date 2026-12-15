@@ -714,9 +714,6 @@ ul li{
         width: calc(100% - 6px);
         height: calc(100% - 6px);
     }
-    .days .orbit-planet{
-        top: 8px;
-    }
     .minutes{
         width: 70%;
         height: 70%;
